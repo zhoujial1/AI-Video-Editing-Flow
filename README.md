@@ -18,9 +18,9 @@ raw footage ──► WhisperX transcript (word-level timestamps)
 | [Claude Code](https://claude.com/claude-code) | latest | The editor's agent: reads transcripts, picks clips, runs the scripts. Project rules live in [`CLAUDE.md`](CLAUDE.md). |
 | [Python](https://www.python.org/) | **3.12** | Runs the WhisperX transcription script, in a local `.venv`. WhisperX needs < 3.14. |
 | [WhisperX](https://github.com/m-bain/whisperX) | 3.8.x | Speech-to-text with **word-level alignment** (wav2vec2) and optional speaker diarization. Word timings are what make precise cuts and captions possible. Built on faster-whisper. |
-| [Node.js](https://nodejs.org/) | **22** (≥ 22.19) | Runtime for HyperFrames and Playwright. Pinned in [`.nvmrc`](.nvmrc). |
+| [Node.js](https://nodejs.org/) | **24+** | Runtime for HyperFrames and Playwright. [`.nvmrc`](.nvmrc) pins 24 (LTS); newer versions work too. |
 | [HyperFrames](https://github.com/heygen-com/hyperframes) | 0.10.x | Make videos with HTML/CSS/JS and render them to MP4: titles, captions, overlays, explainers. |
-| HyperFrames skills | core set | Claude Code skills (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`, `style-sampling`) that teach Claude how to use HyperFrames. |
+| HyperFrames skills | 0.10.x | Claude Code skills (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`, `style-sampling`) that teach Claude how to use HyperFrames. Bundled in [`.claude/skills/`](.claude/skills). |
 | [Playwright](https://playwright.dev/) | 1.66 | Headless Chromium for rendering and screenshotting HTML. |
 | [FFmpeg](https://ffmpeg.org/) | 9.x | Cutting, cropping, encoding, loudness. Install **`ffmpeg-full`** too: the standard Homebrew build has no `subtitles`/`drawtext` filters, so it can't burn captions. |
 | [git](https://git-scm.com/) | any | Version control. Media files are git-ignored. |
@@ -37,10 +37,10 @@ brew install python@3.12 ffmpeg ffmpeg-full git nvm
 
 `ffmpeg-full` is keg-only: it doesn't replace `ffmpeg` on your PATH. `scripts/clip.py` finds it at `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` without any setup. If you installed nvm another way, skip it here and follow the [nvm instructions](https://github.com/nvm-sh/nvm#installing-and-updating).
 
-### 2. Node 22 + JS dependencies
+### 2. Node 24+ and JS dependencies
 
 ```bash
-nvm install 22
+nvm install 24
 nvm use              # reads .nvmrc
 npm install          # installs hyperframes + playwright locally
 npx playwright install chromium
@@ -58,11 +58,16 @@ This pulls PyTorch (~1 GB). The first transcription also downloads the Whisper m
 
 ### 4. HyperFrames skills for Claude Code
 
+The skills come with the repo in [`.claude/skills/`](.claude/skills), so Claude Code picks them up as soon as you open this folder. Nothing to install.
+
+To update them to the latest HyperFrames release:
+
 ```bash
-npx hyperframes skills update
+npx hyperframes skills update     # refreshes ~/.claude/skills
+bash scripts/sync-skills.sh       # copies them into .claude/skills
 ```
 
-This installs the core skills into `~/.claude/skills` (and `~/.agents/skills`). Add on-demand ones by name, for example `npx hyperframes skills update figma slideshow`.
+Add on-demand skills by name (for example `npx hyperframes skills update figma slideshow`), then add their names to `scripts/sync-skills.sh` if you want them in the repo too.
 
 ### 5. Verify
 
@@ -114,7 +119,8 @@ clips/               cut clips
 compositions/        HyperFrames projects
 assets/              music/ sfx/ fonts/ logos/ broll/
 exports/             final deliverables
-scripts/             transcribe.py, clip.py, check-setup.sh
+scripts/             transcribe.py, clip.py, check-setup.sh, sync-skills.sh
+.claude/skills/      HyperFrames skills for Claude Code
 ```
 
 ## Optional extras
@@ -127,5 +133,5 @@ scripts/             transcribe.py, clip.py, check-setup.sh
 
 - **`torchcodec is not installed correctly…` during transcription**: harmless. pyannote probes for FFmpeg 4–7 libraries; WhisperX hands it audio already in memory, so results aren't affected.
 - **`--captions needs ffmpeg-full`**: run `brew install ffmpeg-full`.
-- **Wrong Node version / `hyperframes` errors about engines**: run `nvm use` in this folder.
+- **Wrong Node version / `hyperframes` errors about engines**: you need Node 24 or newer. Run `nvm use` in this folder (or `nvm install 24` first).
 - **Slow transcription**: try `--model small` or `--model tiny.en` for drafts. Everything runs on CPU by default.

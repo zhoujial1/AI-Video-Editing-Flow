@@ -17,9 +17,9 @@ Edit long-form footage into clips and make motion-graphics videos with HyperFram
 ## Toolchain
 
 - Python 3.12 venv in `.venv/`: always run Python as `.venv/bin/python`. Has **WhisperX** (transcription + word-level alignment + optional diarization).
-- Node 22 (`.nvmrc`). Run `nvm use` first; the machine's nvm default is Node 26. HyperFrames and Playwright are local devDependencies, so run them with `npx hyperframes …` and `npx playwright …`.
+- Node 24 or newer (`.nvmrc` pins 24, `package.json` engines `>=24`). HyperFrames and Playwright are local devDependencies, so run them with `npx hyperframes …` and `npx playwright …`.
 - `ffmpeg` / `ffprobe` on PATH (Homebrew core). For burned captions, `drawtext`, `vidstab` and x265, use `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` (keg-only; `scripts/clip.py` picks it up on its own).
-- HyperFrames skills are installed in `~/.claude/skills` (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`, `style-sampling`). Use them for any HyperFrames work.
+- HyperFrames skills are checked into `.claude/skills/` (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`, `style-sampling`). Use them for any HyperFrames work. To update: `npx hyperframes skills update`, then `bash scripts/sync-skills.sh` to copy them into the repo.
 
 ## Clipping workflow
 

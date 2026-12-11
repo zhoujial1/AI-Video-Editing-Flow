@@ -14,6 +14,8 @@ assets/broll/*
 *.aiff
 *.m4a
 *.mp3
+# skill assets ship with the repo (media-use SFX library)
+!.claude/skills/**
 
 # envs & deps
 .venv/
