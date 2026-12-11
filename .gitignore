@@ -1,0 +1,23 @@
+# media (keep folders, not footage)
+raw/*
+clips/*
+exports/*
+work/proxies/*
+assets/music/*
+assets/sfx/*
+assets/broll/*
+!**/.gitkeep
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.aiff
+*.m4a
+*.mp3
+
+# envs & deps
+.venv/
+node_modules/
+__pycache__/
+.DS_Store
+renders/

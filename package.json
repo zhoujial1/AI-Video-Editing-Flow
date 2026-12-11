@@ -1,0 +1,17 @@
+{
+  "name": "ai-video-editing-flow",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "preview": "hyperframes preview",
+    "render": "hyperframes render",
+    "doctor": "hyperframes doctor"
+  },
+  "devDependencies": {
+    "hyperframes": "^0.10.33",
+    "playwright": "^1.66.0"
+  }
+}
