@@ -1,11 +1,12 @@
-# media (keep folders, not footage)
-raw/*
-clips/*
-exports/*
-work/proxies/*
+# media (keep folders and project briefs, not footage)
+projects/*/raw/*
+projects/*/reference/*
+projects/*/clips/*
+projects/*/exports/*
+projects/*/work/proxies/*
+projects/*/assets/*
 assets/music/*
 assets/sfx/*
-assets/broll/*
 !**/.gitkeep
 *.mp4
 *.mov

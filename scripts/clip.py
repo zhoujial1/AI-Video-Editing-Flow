@@ -2,13 +2,14 @@
 """Cut a clip with frame-accurate ffmpeg re-encode, optionally vertical + burned captions.
 
 Usage:
-  .venv/bin/python scripts/clip.py raw/talk.mp4 01:23.4 02:10 -o clips/hook.mp4
-  .venv/bin/python scripts/clip.py raw/talk.mp4 83.4 130 --vertical --captions
-  .venv/bin/python scripts/clip.py raw/talk.mp4 83.4 130 --vertical --crop-x 0.35
+  .venv/bin/python scripts/clip.py projects/acme/raw/talk.mp4 01:23.4 02:10 -o projects/acme/clips/hook.mp4
+  .venv/bin/python scripts/clip.py projects/acme/raw/talk.mp4 83.4 130 --vertical --captions
+  .venv/bin/python scripts/clip.py projects/acme/raw/talk.mp4 83.4 130 --vertical --crop-x 0.35
 
 Times accept seconds (83.4), mm:ss(.s) or hh:mm:ss(.s).
---captions uses work/transcripts/<name>.words.json (run transcribe.py first) and
-burns short word-grouped captions timed to the clip.
+Without -o the clip goes to <project>/clips/.
+--captions uses <project>/work/transcripts/<name>.words.json (run transcribe.py first)
+and burns short word-grouped captions timed to the clip.
 """
 import argparse
 import json
@@ -17,7 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from project_paths import require_project
+
 # ffmpeg-full (keg-only) has libass/drawtext for burned captions; plain ffmpeg does not.
 _FULL = Path("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
 FFMPEG = str(_FULL) if _FULL.exists() else "ffmpeg"
@@ -64,6 +66,7 @@ def main() -> None:
     p.add_argument("--vertical", action="store_true", help="crop to 9:16 (1080x1920)")
     p.add_argument("--crop-x", type=float, default=0.5, help="horizontal crop centre 0..1 for --vertical (default 0.5)")
     p.add_argument("--captions", action="store_true", help="burn captions from the WhisperX words file")
+    p.add_argument("--words", help="words.json for --captions (default: <project>/work/transcripts/<name>.words.json)")
     p.add_argument("--words-per-caption", type=int, default=4)
     p.add_argument("--crf", type=int, default=18)
     a = p.parse_args()
@@ -72,7 +75,7 @@ def main() -> None:
     start, end = secs(a.start), secs(a.end)
     if end <= start:
         sys.exit("end must be after start")
-    out = Path(a.output) if a.output else ROOT / "clips" / f"{src.stem}_{start:.1f}-{end:.1f}{'_v' if a.vertical else ''}.mp4"
+    out = Path(a.output) if a.output else require_project(src, "-o") / "clips" / f"{src.stem}_{start:.1f}-{end:.1f}{'_v' if a.vertical else ''}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
 
     filters = []
@@ -81,7 +84,7 @@ def main() -> None:
 
     tmp = None
     if a.captions:
-        wp = ROOT / "work" / "transcripts" / f"{src.stem}.words.json"
+        wp = Path(a.words) if a.words else require_project(src, "--words") / "work" / "transcripts" / f"{src.stem}.words.json"
         if not wp.exists():
             sys.exit(f"no transcript at {wp} — run scripts/transcribe.py {src} first")
         tmp = tempfile.NamedTemporaryFile("w", suffix=".srt", delete=False)

@@ -2,10 +2,10 @@
 """Transcribe a video/audio file with WhisperX (word-level timestamps).
 
 Usage:
-  .venv/bin/python scripts/transcribe.py raw/interview.mp4
-  .venv/bin/python scripts/transcribe.py raw/podcast.mp4 --model large-v3 --diarize
+  .venv/bin/python scripts/transcribe.py projects/acme/raw/interview.mp4
+  .venv/bin/python scripts/transcribe.py projects/acme/raw/podcast.mp4 --model large-v3 --diarize
 
-Writes to work/transcripts/<name>.{json,words.json,srt,txt}
+Writes to projects/<project>/work/transcripts/<name>.{json,words.json,srt,txt}
   - .json        full WhisperX result (segments + words)
   - .words.json  flat list of {word, start, end, speaker?} — use for precise cuts
   - .srt         subtitles
@@ -18,8 +18,9 @@ import sys
 import warnings
 from pathlib import Path
 
+from project_paths import require_project
+
 warnings.filterwarnings("ignore")
-ROOT = Path(__file__).resolve().parent.parent
 
 
 def ts(t: float, srt: bool = False) -> str:
@@ -41,7 +42,7 @@ def main() -> None:
     p.add_argument("--diarize", action="store_true", help="label speakers (needs HF_TOKEN with pyannote access)")
     p.add_argument("--min-speakers", type=int)
     p.add_argument("--max-speakers", type=int)
-    p.add_argument("--out-dir", default=str(ROOT / "work" / "transcripts"))
+    p.add_argument("--out-dir", help="default: <project>/work/transcripts")
     a = p.parse_args()
 
     import whisperx
@@ -49,7 +50,7 @@ def main() -> None:
     src = Path(a.input)
     if not src.exists():
         sys.exit(f"not found: {src}")
-    out = Path(a.out_dir)
+    out = Path(a.out_dir) if a.out_dir else require_project(src, "--out-dir") / "work" / "transcripts"
     out.mkdir(parents=True, exist_ok=True)
     stem = out / src.stem
 
