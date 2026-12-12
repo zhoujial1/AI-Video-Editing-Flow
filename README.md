@@ -5,11 +5,13 @@ This repo explores making video editing with AI easier: point Claude Code at lon
 The flow:
 
 ```
-raw footage ──► WhisperX transcript (word-level timestamps)
-            ──► pick moments (you or Claude reads the transcript)
-            ──► ffmpeg cut ──► vertical 9:16 + captions ──► clips/
-            ──► HyperFrames (HTML → MP4) for titles, overlays, explainers ──► exports/
+projects/<name>/raw ──► WhisperX transcript (word-level timestamps)
+                    ──► pick moments (you or Claude reads the transcript)
+                    ──► ffmpeg cut ──► vertical 9:16 + captions ──► clips/
+                    ──► HyperFrames (HTML → MP4) for titles, overlays, explainers ──► exports/
 ```
+
+Rules, skills and scripts are shared at the repo root; each editing job is its own project folder with its own raw footage, reference videos, brief and outputs.
 
 ## Technologies
 
@@ -80,48 +82,65 @@ Expected: `10 ok, 0 failed`.
 
 ## Usage
 
-Put source footage in `raw/`, then:
+Create a project, then drop footage into its `raw/` and any reference/inspiration videos into its `reference/`:
 
 ```bash
-# 1. Transcribe → work/transcripts/<name>.{txt,words.json,srt,json}
-.venv/bin/python scripts/transcribe.py raw/interview.mp4 --language en
-
-# 2. Read work/transcripts/interview.txt and pick a moment, then cut it
-.venv/bin/python scripts/clip.py raw/interview.mp4 01:23.4 02:10 -o clips/hook.mp4
-
-# Vertical 9:16 short with burned-in, word-timed captions
-.venv/bin/python scripts/clip.py raw/interview.mp4 83.4 130 --vertical --captions
-
-# Shift the vertical crop off-centre (0 = left edge, 1 = right edge)
-.venv/bin/python scripts/clip.py raw/interview.mp4 83.4 130 --vertical --crop-x 0.35
+bash scripts/new-project.sh acme-podcast
 ```
 
-Or just ask Claude Code from this folder: *"transcribe raw/interview.mp4 and cut the three best 30–60 s moments as vertical shorts with captions"*. [`CLAUDE.md`](CLAUDE.md) gives it the workflow and conventions.
+Fill in the brief at `projects/acme-podcast/CLAUDE.md` (goal, deliverables, style, what to take from each reference). Claude Code reads it on top of the root rules whenever it works in that project.
+
+The scripts work out the project from the input path, so outputs land in the same project:
+
+```bash
+# 1. Transcribe → projects/acme-podcast/work/transcripts/<name>.{txt,words.json,srt,json}
+.venv/bin/python scripts/transcribe.py projects/acme-podcast/raw/interview.mp4 --language en
+
+# 2. Read the .txt transcript and pick a moment, then cut it
+.venv/bin/python scripts/clip.py projects/acme-podcast/raw/interview.mp4 01:23.4 02:10 -o projects/acme-podcast/clips/hook.mp4
+
+# Vertical 9:16 short with burned-in, word-timed captions (→ projects/acme-podcast/clips/)
+.venv/bin/python scripts/clip.py projects/acme-podcast/raw/interview.mp4 83.4 130 --vertical --captions
+
+# Shift the vertical crop off-centre (0 = left edge, 1 = right edge)
+.venv/bin/python scripts/clip.py projects/acme-podcast/raw/interview.mp4 83.4 130 --vertical --crop-x 0.35
+```
+
+Or just ask Claude Code from this folder: *"in acme-podcast, transcribe raw/interview.mp4 and cut the three best 30–60 s moments as vertical shorts with captions, styled like the reference videos"*. [`CLAUDE.md`](CLAUDE.md) gives it the guardrails, workflow and conventions.
 
 **`transcribe.py` options:** `--model` (`tiny.en` … `large-v3`, default `large-v3-turbo`), `--language`, `--diarize` (speaker labels), `--min-speakers/--max-speakers`, `--device`, `--batch-size`.
 
 **HyperFrames compositions:**
 
 ```bash
-npx hyperframes init compositions/my-intro --skip-skills
-cd compositions/my-intro
+npx hyperframes init projects/acme-podcast/compositions/my-intro --skip-skills
+cd projects/acme-podcast/compositions/my-intro
 npx hyperframes preview
-npx hyperframes render -o ../../exports/my-intro.mp4
+npx hyperframes render -o ../../exports/my-intro.mp4   # → projects/acme-podcast/exports/
 ```
 
 ## Folder layout
 
 ```
-raw/                 source footage (never modified)
-work/transcripts/    WhisperX output
-work/proxies/        scratch renders, frame grabs (disposable)
-clips/               cut clips
-compositions/        HyperFrames projects
-assets/              music/ sfx/ fonts/ logos/ broll/
-exports/             final deliverables
-scripts/             transcribe.py, clip.py, check-setup.sh, sync-skills.sh
-.claude/skills/      HyperFrames skills for Claude Code
+CLAUDE.md                 global guardrails and workflow (all projects)
+.claude/skills/           HyperFrames skills for Claude Code (shared)
+scripts/                  transcribe.py, clip.py, new-project.sh, check-setup.sh, sync-skills.sh
+assets/                   shared library: music/ sfx/ fonts/ logos/
+projects/
+  _template/              copied by new-project.sh
+  <name>/
+    CLAUDE.md             project brief: goal, deliverables, style, notes
+    raw/                  source footage (never modified)
+    reference/            reference/inspiration videos (never modified)
+    work/transcripts/     WhisperX output
+    work/proxies/         scratch renders, frame grabs (disposable)
+    clips/                cut clips
+    compositions/         HyperFrames projects
+    assets/               project-only b-roll, images, logos
+    exports/              final deliverables
 ```
+
+Media is git-ignored; each project's brief, transcripts and compositions are tracked.
 
 ## Optional extras
 
